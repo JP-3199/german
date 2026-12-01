@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import com.example.demo.DTOs.LoginResponse;
 import com.example.demo.DTOs.LoginRequest;
+import com.example.demo.DTOs.LoginResponse;
 import com.example.demo.Entity.Usuario;
 import com.example.demo.Service.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -26,36 +27,33 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-
 @RestController
 @RequestMapping("/api/usuarios")
 @Tag(name = "Usuarios", description = "API para la gestión de usuarios")
 public class UsuarioController {
 
-    private final PasswordEncoder passwordEncoder;
     private final UsuarioService usuarioService;
-
+    private final PasswordEncoder passwordEncoder;
     @Autowired
-    public UsuarioController(PasswordEncoder passwordEncoder, UsuarioService usuarioService) {
+    public UsuarioController(UsuarioService usuarioService, PasswordEncoder passwordEncoder) {
         this.usuarioService = usuarioService;
-        this.passwordEncoder =passwordEncoder;
+        this.passwordEncoder = passwordEncoder;
     }
+
 
     // Login
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest) {
-        Optional<Usuario> optionalUsuario = usuarioService.getUserId(
+        Optional<Usuario> optionalUsuario = usuarioService.findById(
                 usuarioService.findAll().stream()
                         .filter(u -> u.getEmail().equals(loginRequest.getEmail()))
                         .findFirst()
                         .map(Usuario::getId)
                         .orElse(null)
-                );
+        );
         if (optionalUsuario.isPresent()) {
             Usuario usuario = optionalUsuario.get();
-            if (passwordEncoder.matches(loginRequest.getPasword(), usuario.getPasword())) {
+            if (passwordEncoder.matches(loginRequest.getPasword(), usuario.getPasword())) {//Aqui verifica la contraseña por detras se hasea automaticamente con segurity cryp
                 return ResponseEntity.ok(new LoginResponse(usuario.getEmail()));
             } else {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
@@ -63,6 +61,7 @@ public class UsuarioController {
         }
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
     }
+
 
     // Obtener todos los usuarios
     @GetMapping
@@ -138,7 +137,7 @@ public class UsuarioController {
         Usuario existingUsuario = usuarioService.findById(id);
         if (existingUsuario != null) {
             usuario.setId(id);
-            Usuario updatedUsuario = usuarioService.update(id,usuario);
+            Usuario updatedUsuario = usuarioService.update(usuario);
             return new ResponseEntity<>(updatedUsuario, HttpStatus.OK);
         } else {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
