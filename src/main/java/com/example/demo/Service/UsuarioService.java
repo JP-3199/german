@@ -1,9 +1,12 @@
 package com.example.demo.Service;
+import java.util.List;
+import java.util.Optional;
 
 import com.example.demo.Entity.Usuario;
 import com.example.demo.Repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 import java.util.Map;
@@ -12,14 +15,17 @@ import java.util.Map;
 public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Autowired
-    public UsuarioService(UsuarioRepository usuarioRepository) {
+    public UsuarioService( PasswordEncoder passwordEncoder,  UsuarioRepository usuarioRepository) {
         this.usuarioRepository = usuarioRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     // Crear un nuevo usuario
     public Usuario save(Usuario usuario) {
+        usuario.setPasword(passwordEncoder.encode(usuario.getPasword()));
         return usuarioRepository.save(usuario);
     }
 
@@ -40,7 +46,8 @@ public class UsuarioService {
     }
 
     // Actualizar un usuario
-    public Usuario update(Usuario usuario) {
+    public Usuario update(Integer id, Usuario usuario) {
+        usuario.setPasword(passwordEncoder.encode(usuario.getPasword()));
         // Verificamos que exista antes de actualizar para no crear uno nuevo por accidente
         if (usuario.getId() != null && usuarioRepository.existsById(usuario.getId())) {
             return usuarioRepository.save(usuario);

@@ -2,7 +2,10 @@
 package com.example.demo.Controller;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
+import com.example.demo.DTOs.LoginResponse;
+import com.example.demo.DTOs.LoginRequest;
 import com.example.demo.Entity.Usuario;
 import com.example.demo.Service.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,15 +26,42 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
 @RestController
 @RequestMapping("/api/usuarios")
 @Tag(name = "Usuarios", description = "API para la gestión de usuarios")
 public class UsuarioController {
 
+    private final PasswordEncoder passwordEncoder;
     private final UsuarioService usuarioService;
+
     @Autowired
-    public UsuarioController(UsuarioService usuarioService) {
+    public UsuarioController(PasswordEncoder passwordEncoder, UsuarioService usuarioService) {
         this.usuarioService = usuarioService;
+        this.passwordEncoder =passwordEncoder;
+    }
+
+    // Login
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest) {
+        Optional<Usuario> optionalUsuario = usuarioService.getUserId(
+                usuarioService.findAll().stream()
+                        .filter(u -> u.getEmail().equals(loginRequest.getEmail()))
+                        .findFirst()
+                        .map(Usuario::getId)
+                        .orElse(null)
+                );
+        if (optionalUsuario.isPresent()) {
+            Usuario usuario = optionalUsuario.get();
+            if (passwordEncoder.matches(loginRequest.getPasword(), usuario.getPasword())) {
+                return ResponseEntity.ok(new LoginResponse(usuario.getEmail()));
+            } else {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
+            }
+        }
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
     }
 
     // Obtener todos los usuarios
@@ -108,7 +138,7 @@ public class UsuarioController {
         Usuario existingUsuario = usuarioService.findById(id);
         if (existingUsuario != null) {
             usuario.setId(id);
-            Usuario updatedUsuario = usuarioService.update(usuario);
+            Usuario updatedUsuario = usuarioService.update(id,usuario);
             return new ResponseEntity<>(updatedUsuario, HttpStatus.OK);
         } else {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
