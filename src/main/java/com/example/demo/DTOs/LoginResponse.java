@@ -1,4 +1,5 @@
 package com.example.demo.DTOs;
+import com.example.demo.Entity.Usuario;
 
 public class LoginResponse {
     private String email;

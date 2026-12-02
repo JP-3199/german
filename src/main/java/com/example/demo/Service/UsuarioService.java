@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class UsuarioService {
@@ -16,24 +17,24 @@ public class UsuarioService {
     private final PasswordEncoder passwordEncoder;
 
     @Autowired
-    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder ) {
+    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
-        }
+    }
 
-    public Usuario create(Usuario usuario) {
-            usuario.setPasword(passwordEncoder.encode(usuario.getPasword()));//Encripta la contrseña aqui0
-            return usuarioRepository.save(usuario);
-        }
+    // Buscar por email (devuelve Optional para el login)
+    public Optional<Usuario> findByEmail(String email) {
+        return usuarioRepository.findByEmailIgnoreCase(email);
+    }
 
-    // Crear un nuevo usuario
+    // Crear un nuevo usuario (encriptando la contraseña)
     public Usuario save(Usuario usuario) {
+        usuario.setPasword(passwordEncoder.encode(usuario.getPasword()));
         return usuarioRepository.save(usuario);
     }
 
-    // Obtener un usuario por ID
+    // Obtener un usuario por ID (devuelve Usuario directo o null, tal como espera el Controller)
     public Usuario findById(Integer id) {
-        // .orElse(null) saca el Usuario del Optional, o devuelve null si no existe en MySQL
         return usuarioRepository.findById(id).orElse(null);
     }
 
@@ -42,15 +43,18 @@ public class UsuarioService {
         return usuarioRepository.findAll();
     }
 
-    // Buscar por nombre (usa el uery Method que creamos en UsuarioRepository)
+    // Buscar por nombre
     public List<Usuario> findByNombre(String nombre) {
         return usuarioRepository.findByNombreContainingIgnoreCase(nombre);
     }
 
     // Actualizar un usuario
     public Usuario update(Usuario usuario) {
-        // Verificamos que exista antes de actualizar para no crear uno nuevo por accidente
         if (usuario.getId() != null && usuarioRepository.existsById(usuario.getId())) {
+            // Si envían una contraseña nueva que no esté ya encriptada, la encriptamos
+            if (usuario.getPasword() != null && !usuario.getPasword().startsWith("$2a$")) {
+                usuario.setPasword(passwordEncoder.encode(usuario.getPasword()));
+            }
             return usuarioRepository.save(usuario);
         }
         return null;
@@ -72,7 +76,7 @@ public class UsuarioService {
                         usuario.setEmail((String) value);
                         break;
                     case "pasword":
-                        usuario.setPasword((String) value);
+                        usuario.setPasword(passwordEncoder.encode((String) value));
                         break;
                 }
             });

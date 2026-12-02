@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
@@ -14,4 +15,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
 
     // Para tu filtro por nombre:
     List<Usuario> findByNombreContainingIgnoreCase(String nombre);
+
+    //Nuevo metodo optimizado para buscar un único usuario por correo sin importar mayúsculas
+    Optional<Usuario> findByEmailIgnoreCase(String email);
 }

@@ -44,22 +44,22 @@ public class UsuarioController {
     // Login
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest) {
-        Optional<Usuario> optionalUsuario = usuarioService.findById(
-                usuarioService.findAll().stream()
-                        .filter(u -> u.getEmail().equals(loginRequest.getEmail()))
-                        .findFirst()
-                        .map(Usuario::getId)
-                        .orElse(null)
-        );
+        //Busca en la base de datos unicamente el usuario con ese email
+        Optional<Usuario> optionalUsuario= usuarioService.findByEmail(loginRequest.getEmail());
+
+        //verifica si optional trae al usuario
         if (optionalUsuario.isPresent()) {
             Usuario usuario = optionalUsuario.get();
-            if (passwordEncoder.matches(loginRequest.getPasword(), usuario.getPasword())) {//Aqui verifica la contraseña por detras se hasea automaticamente con segurity cryp
-                return ResponseEntity.ok(new LoginResponse(usuario.getEmail()));
+
+            //Aqui verifica la contraseña por detras se hasea automaticamente con segurity cryp
+            if (passwordEncoder.matches(loginRequest.getPasword(), usuario.getPasword())) {
+                return ResponseEntity.ok(new LoginResponse(usuario.getEmail(), "Login Exitoso"));
             } else {
-                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Credenciales invalida");
             }
         }
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
+        //si la caja está vacia es porque no encontro ningún usuario
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no encontrado");
     }
 
 
