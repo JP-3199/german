@@ -148,8 +148,8 @@ public class UsuarioController {
     @Operation(summary = "Actualizar parcialmente un producto",
             description = "Modifica solo los campos enviados de un producto existente.")
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Producto actualizado parcialmente"),
-            @ApiResponse(responseCode = "404", description = "Producto no encontrado")
+            @ApiResponse(responseCode = "200", description = "Usuario actualizado parcialmente"),
+            @ApiResponse(responseCode = "404", description = "Usuario no encontrado")
     })
     public ResponseEntity<Usuario> patchUpdateUsuario(@PathVariable Integer id,
                                                       @RequestBody Map<String, Object> updates) {
